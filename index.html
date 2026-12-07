@@ -15,6 +15,10 @@
             --muted: #64748B;
             --surface: #F8FAFC;
         }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--surface);
@@ -46,6 +50,28 @@
             background-color: var(--ink);
             color: #ffffff;
         }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            animation: live-pulse 1.8s infinite;
+        }
+        @keyframes live-pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
         .ticker-wrap {
             overflow: hidden;
             white-space: nowrap;
@@ -64,19 +90,38 @@
             0% { transform: translateX(0); }
             100% { transform: translateX(-50%); }
         }
+        #gdpr-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+            display: none;
+        }
         #gdpr-box {
             position: fixed;
-            bottom: 20px;
-            right: 20px;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            margin: 0 auto;
             background: #0F172A;
             color: #fff;
-            padding: 18px 20px;
-            border-radius: 14px;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
             z-index: 1000;
-            font-size: 12px;
-            max-width: 340px;
+            font-size: 13px;
+            max-width: 420px;
             display: none;
-            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+        }
+        @media (min-width: 640px) {
+            #gdpr-box {
+                left: auto;
+                right: 24px;
+                bottom: 24px;
+                margin: 0;
+            }
         }
     </style>
 </head>
@@ -84,8 +129,8 @@
 
     <!-- TOP BAR: HOT NEWS -->
     <div class="bg-[#0F172A] text-white border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-10 flex items-center gap-3 text-xs">
-            <span class="bg-[#E11D48] text-white px-2.5 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 flex items-center gap-1.5">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-9 sm:h-10 flex items-center gap-2.5 sm:gap-3 text-[11px] sm:text-xs">
+            <span class="bg-[#E11D48] text-white px-2 sm:px-2.5 py-0.5 rounded font-extrabold uppercase tracking-wider text-[9px] sm:text-[10px] shrink-0 flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                 HOT NEWS
             </span>
@@ -99,12 +144,13 @@
 
     <!-- HEADER EDITORIAL COMPACT -->
     <header class="bg-white border-b border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-4 text-center sm:text-left">
-                <a href="/" class="editorial-serif italic font-extrabold text-4xl sm:text-5xl tracking-tight text-slate-900">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+            <div class="flex flex-col sm:flex-row items-center sm:items-baseline gap-1.5 sm:gap-4 text-center sm:text-left">
+                <a href="/" class="editorial-serif italic font-extrabold text-3xl sm:text-5xl tracking-tight text-slate-900">
                     MediaLink<span class="text-[#E11D48]">.</span>ro
                 </a>
-                <span class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                <span class="inline-flex items-center justify-center gap-2 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-500">
+                    <span class="live-dot"></span>
                     Agregator profesional de știri
                 </span>
             </div>
@@ -128,41 +174,41 @@
 
         <!-- BARA CATEGORII -->
         <div class="border-t border-slate-100 bg-white/95 backdrop-blur sticky top-0 z-30">
-            <div id="cat-buttons" class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto text-xs font-bold">
-                <button onclick="filtru('Toate', this)" class="cat-pill active px-3.5 py-1.5 rounded-full cursor-pointer whitespace-nowrap">Toate știrile</button>
-                <button onclick="filtru('Actualitate', this)" class="cat-pill px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Actualitate</button>
-                <button onclick="filtru('Politica', this)" class="cat-pill px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Politică</button>
-                <button onclick="filtru('Economie', this)" class="cat-pill px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Economie & Business</button>
-                <button onclick="filtru('Sport', this)" class="cat-pill px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Sport</button>
-                <button onclick="filtru('Auto & Tech', this)" class="cat-pill px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Auto & Tech</button>
+            <div id="cat-buttons" class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar text-[11px] sm:text-xs font-bold">
+                <button onclick="filtru('Toate', this)" class="cat-pill active px-3 sm:px-3.5 py-1.5 rounded-full cursor-pointer whitespace-nowrap">Toate știrile</button>
+                <button onclick="filtru('Actualitate', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Actualitate</button>
+                <button onclick="filtru('Politica', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Politică</button>
+                <button onclick="filtru('Economie', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Economie & Business</button>
+                <button onclick="filtru('Sport', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Sport</button>
+                <button onclick="filtru('Auto & Tech', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Auto & Tech</button>
             </div>
         </div>
     </header>
 
     <!-- BANNER MONETIZARE TOP (ASCUNS PANA PUI ADSENSE / SPONSOR) -->
-    <div id="ad-top-slot" class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 hidden">
+    <div id="ad-top-slot" class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 hidden">
         <div class="bg-white border border-slate-200 rounded-xl p-3 text-center text-xs text-slate-400">
             Spațiu publicitar
         </div>
     </div>
 
     <!-- CONTINUT PRINCIPAL -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <section id="hero-section" class="mb-10"></section>
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+        <section id="hero-section" class="mb-8 sm:mb-10"></section>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <section class="lg:col-span-8">
-                <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-6">
-                    <h2 id="section-heading" class="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-5 sm:mb-6">
+                    <h2 id="section-heading" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">
                         Ultimele știri
                     </h2>
-                    <span class="text-[11px] font-semibold text-slate-400">Flux actualizat în timp real</span>
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400">Flux actualizat în timp real</span>
                 </div>
-                <div id="news-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6"></div>
+                <div id="news-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6"></div>
             </section>
 
             <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-16">
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
                     <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
                         <span class="w-2 h-2 rounded-full bg-[#E11D48]"></span>
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">
@@ -172,9 +218,9 @@
                     <div id="latest-wire" class="divide-y divide-slate-100"></div>
                 </div>
 
-                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-sm">
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
                     <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-400">Parteneriate Media</span>
-                    <h4 class="editorial-serif text-xl font-bold mt-1 mb-2">Promovează-ți afacerea pe MediaLink.ro</h4>
+                    <h4 class="editorial-serif text-lg sm:text-xl font-bold mt-1 mb-2">Promovează-ți afacerea pe MediaLink.ro</h4>
                     <p class="text-xs text-slate-300 leading-relaxed mb-4">
                         Articole sponsorizate și vizibilitate directă în fața cititorilor interesați de actualitate, business și auto.
                     </p>
@@ -187,7 +233,7 @@
     </main>
 
     <!-- FOOTER CURAT -->
-    <footer class="bg-white border-t border-slate-200 mt-16 py-12 px-4 text-center text-xs text-slate-500">
+    <footer class="bg-white border-t border-slate-200 mt-12 sm:mt-16 py-10 sm:py-12 px-4 text-center text-xs text-slate-500">
         <div class="max-w-7xl mx-auto">
             <div class="editorial-serif italic font-extrabold text-2xl text-slate-900 mb-3">
                 MediaLink<span class="text-[#E11D48]">.</span>ro
@@ -202,12 +248,18 @@
         </div>
     </footer>
 
-    <!-- GDPR -->
-    <div id="gdpr-box">
-        <p class="mb-3 leading-relaxed text-slate-200">Folosim cookie-uri pentru funcționarea optimă a site-ului și afișarea de conținut relevant.</p>
+    <!-- ACORD GDPR LA DESCHIDEREA PAGINII -->
+    <div id="gdpr-overlay"></div>
+    <div id="gdpr-box" role="dialog" aria-modal="true" aria-labelledby="gdpr-title">
+        <div class="flex items-center justify-between mb-2">
+            <span id="gdpr-title" class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Acord GDPR & Cookie-uri</span>
+        </div>
+        <p class="mb-4 text-xs leading-relaxed text-slate-200">
+            Sunteți de acord cu utilizarea cookie-urilor pentru funcționarea optimă a site-ului MediaLink.ro și afișarea de conținut relevant?
+        </p>
         <div class="flex gap-2.5">
-            <button onclick="gdpr(1)" class="w-full bg-[#E11D48] hover:bg-rose-700 py-2 rounded-lg font-bold uppercase text-[10px] cursor-pointer">Accept</button>
-            <button onclick="gdpr(0)" class="w-full bg-slate-700 hover:bg-slate-600 py-2 rounded-lg font-bold uppercase text-[10px] cursor-pointer">Refuz</button>
+            <button onclick="gdpr('accept')" class="w-full bg-[#E11D48] hover:bg-rose-700 py-2.5 rounded-lg font-bold uppercase text-[11px] tracking-wider cursor-pointer transition">Sunt de acord</button>
+            <button onclick="gdpr('refuz')" class="w-full bg-slate-700 hover:bg-slate-600 py-2.5 rounded-lg font-bold uppercase text-[11px] tracking-wider cursor-pointer transition">Nu sunt de acord</button>
         </div>
     </div>
 
@@ -401,7 +453,7 @@
             const [main, second, third] = topItems;
             const heroEl = document.getElementById('hero-section');
             heroEl.innerHTML = `
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                     <article onclick="window.open('${escapeHtml(main.u)}', '_blank', 'noopener,noreferrer')" class="news-card lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm cursor-pointer group flex flex-col">
                         <div class="aspect-[16/9] overflow-hidden bg-slate-100 relative">
                             <img src="${escapeHtml(main.i)}" alt="${escapeHtml(main.t)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
@@ -409,22 +461,22 @@
                                 Prim-plan
                             </span>
                         </div>
-                        <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center gap-2 text-[11px] font-extrabold uppercase mb-2">
+                                <div class="flex items-center gap-2 text-[10px] sm:text-[11px] font-extrabold uppercase mb-2">
                                     <span class="text-[#E11D48]">${escapeHtml(main.s)}</span>
                                     <span class="text-slate-300">•</span>
                                     <span class="text-slate-400 font-semibold">${escapeHtml(main.c)} • ${timeAgo(main.d)}</span>
                                 </div>
-                                <h2 class="card-title editorial-serif text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight mb-3 transition-colors">
+                                <h2 class="card-title editorial-serif text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight mb-2 sm:mb-3 transition-colors">
                                     ${escapeHtml(main.t)}
                                 </h2>
-                                ${main.sum ? `<p class="text-sm text-slate-600 clamp-3 leading-relaxed">${escapeHtml(main.sum)}</p>` : ''}
+                                ${main.sum ? `<p class="text-xs sm:text-sm text-slate-600 clamp-3 leading-relaxed">${escapeHtml(main.sum)}</p>` : ''}
                             </div>
                         </div>
                     </article>
 
-                    <div class="lg:col-span-5 flex flex-col gap-6">
+                    <div class="lg:col-span-5 flex flex-col gap-4 sm:gap-6">
                         ${[second, third].map(item => `
                             <article onclick="window.open('${escapeHtml(item.u)}', '_blank', 'noopener,noreferrer')" class="news-card bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm cursor-pointer group flex flex-col sm:flex-row lg:flex-col flex-1">
                                 <div class="sm:w-48 lg:w-full aspect-video overflow-hidden bg-slate-100 shrink-0 relative">
@@ -435,7 +487,7 @@
                                         <span class="text-[#E11D48]">${escapeHtml(item.s)}</span>
                                         <span class="text-slate-400 font-semibold">• ${timeAgo(item.d)}</span>
                                     </div>
-                                    <h3 class="card-title text-base font-extrabold text-slate-900 leading-snug clamp-2 transition-colors">
+                                    <h3 class="card-title text-sm sm:text-base font-extrabold text-slate-900 leading-snug clamp-2 transition-colors">
                                         ${escapeHtml(item.t)}
                                     </h3>
                                 </div>
@@ -450,7 +502,7 @@
             const grid = document.getElementById('news-grid');
             if (!data.length) {
                 grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center">
                         <p class="text-sm font-semibold text-slate-700 mb-1">Fluxul de știri se actualizează</p>
                         <p class="text-xs text-slate-400">Revino în câteva momente pentru cele mai noi articole.</p>
                     </div>`;
@@ -480,7 +532,7 @@
                                 <span class="text-[#E11D48]">${escapeHtml(item.s)}</span>
                                 <span class="text-slate-400 font-semibold">${escapeHtml(item.c)} • ${timeAgo(item.d)}</span>
                             </div>
-                            <h3 class="card-title text-base font-extrabold text-slate-900 leading-snug clamp-2 mb-2 transition-colors">
+                            <h3 class="card-title text-sm sm:text-base font-extrabold text-slate-900 leading-snug clamp-2 mb-2 transition-colors">
                                 ${escapeHtml(item.t)}
                             </h3>
                             ${item.sum ? `<p class="text-xs text-slate-500 clamp-2 leading-relaxed mt-auto">${escapeHtml(item.sum)}</p>` : ''}
@@ -510,15 +562,21 @@
             alert(msgs[section] || 'MediaLink.ro');
         }
 
+        function showGdprModal() {
+            document.getElementById('gdpr-overlay').style.display = 'block';
+            document.getElementById('gdpr-box').style.display = 'block';
+        }
+
         function gdpr(val) {
-            localStorage.setItem('gdpr_choice', val);
+            localStorage.setItem('medialink_gdpr_consent', val);
+            document.getElementById('gdpr-overlay').style.display = 'none';
             document.getElementById('gdpr-box').style.display = 'none';
         }
 
         window.onload = () => {
             init();
-            if (!localStorage.getItem('gdpr_choice')) {
-                document.getElementById('gdpr-box').style.display = 'block';
+            if (!localStorage.getItem('medialink_gdpr_consent')) {
+                showGdprModal();
             }
         };
     </script>
