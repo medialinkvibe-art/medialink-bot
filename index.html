@@ -197,6 +197,9 @@
     <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
         <section id="hero-section" class="mb-8 sm:mb-10"></section>
 
+        <!-- BANNER LA VEDERE PE MOBIL SI DESKTOP (SUB PRIM-PLAN) -->
+        <section id="mobile-top-promo" class="mb-7 sm:mb-8"></section>
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <section class="lg:col-span-8">
                 <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-5 sm:mb-6">
@@ -205,7 +208,7 @@
                     </h2>
                     <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400">Flux actualizat în timp real</span>
                 </div>
-                <div id="news-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6"></div>
+                <div id="news-list-container" class="space-y-4 sm:space-y-6"></div>
             </section>
 
             <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-16">
@@ -219,12 +222,12 @@
                     <div id="latest-wire" class="divide-y divide-slate-100"></div>
                 </div>
 
-                <!-- PROMO DIRECT CAUTA-PIESE.RO -->
+                <!-- CARD SIDEBAR CAUTA-PIESE.RO -->
                 <a href="https://cauta-piese.ro" target="_blank" rel="noopener noreferrer" class="block bg-[#0B0F17] hover:bg-[#111827] text-white rounded-2xl p-5 sm:p-6 shadow-md border border-lime-400/30 hover:border-lime-400 transition-all group">
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-lime-400">
                             <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
-                            Piese Auto Profi • VIN
+                            PIESE AUTO IMPORT • VIN
                         </span>
                         <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-lime-400/15 text-lime-300">
                             Partener
@@ -234,7 +237,7 @@
                         Cauți piese auto potrivite din prima?
                     </h4>
                     <p class="text-xs text-slate-300 leading-relaxed mb-4">
-                        Identificare exactă după seria de șasiu (VIN). Piese originale și aftermarket verificate, ofertă rapidă și livrare oriunde în România.
+                        Identificare exactă după seria de șasiu (VIN). Piese de import originale și aftermarket verificate, ofertă rapidă și livrare oriunde în România.
                     </p>
                     <span class="w-full inline-flex items-center justify-center gap-2 bg-lime-400 group-hover:bg-lime-300 text-slate-950 text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
                         Intră pe Cauta-Piese.ro →
@@ -296,6 +299,24 @@
         const FORTY_EIGHT_HOURS = 48 * 60 * 60 * 1000;
         const FALLBACK_IMG = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=1000';
 
+        const PROMO_MESSAGES = [
+            {
+                title: "Ai nevoie de piese auto import potrivite din prima?",
+                desc: "Verificare exactă după seria de șasiu (VIN), prețuri directe și livrare rapidă în toată țara.",
+                cta: "Cere ofertă pe Cauta-Piese.ro →"
+            },
+            {
+                title: "Nu risca piese greșite la mașina ta — verificăm după VIN",
+                desc: "Piese auto import originale și aftermarket de calitate, cu identificare precisă înainte de comandă.",
+                cta: "Verifică piesa pe Cauta-Piese.ro →"
+            },
+            {
+                title: "Piese auto import rapide pentru orice marcă și model",
+                desc: "Trimite cererea în câteva secunde și primești ofertă clară, fără pierdere de timp.",
+                cta: "Intră pe Cauta-Piese.ro →"
+            }
+        ];
+
         function escapeHtml(str) {
             return String(str || '').replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -356,6 +377,8 @@
                 });
             }
 
+            renderTopPromo();
+
             try {
                 const now = Date.now();
                 const cutoffIso = new Date(now - FORTY_EIGHT_HOURS).toISOString();
@@ -402,6 +425,67 @@
             renderHotNewsTicker(rawData);
             renderLatestWire(rawData.slice(0, 8));
             applyFilters();
+        }
+
+        function renderTopPromo() {
+            const topPromo = document.getElementById('mobile-top-promo');
+            if (!topPromo) return;
+            topPromo.innerHTML = `
+                <a href="https://cauta-piese.ro" target="_blank" rel="noopener noreferrer" class="block bg-[#0B0F17] hover:bg-[#111827] text-white rounded-2xl p-4 sm:p-5 shadow-md border border-lime-400/30 hover:border-lime-400 transition-all group">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-lime-400">
+                                    <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
+                                    PIESE AUTO IMPORT • VIN
+                                </span>
+                                <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-lime-400/15 text-lime-300">
+                                    Partener
+                                </span>
+                            </div>
+                            <h3 class="editorial-serif text-lg sm:text-xl font-bold text-white leading-snug group-hover:text-lime-300 transition-colors">
+                                Cauți piese auto import potrivite din prima?
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Identificare exactă după seria de șasiu (VIN). Piese originale și aftermarket verificate, ofertă rapidă și livrare oriunde în România.
+                            </p>
+                        </div>
+                        <span class="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-lime-400 group-hover:bg-lime-300 text-slate-950 text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
+                            Intră pe Cauta-Piese.ro →
+                        </span>
+                    </div>
+                </a>
+            `;
+        }
+
+        function buildInFeedPromo(index) {
+            const msg = PROMO_MESSAGES[index % PROMO_MESSAGES.length];
+            return `
+                <a href="https://cauta-piese.ro" target="_blank" rel="noopener noreferrer" class="block bg-[#0B0F17] hover:bg-[#111827] text-white rounded-2xl p-4 sm:p-5 shadow-md border border-lime-400/35 hover:border-lime-400 transition-all group">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-lime-400">
+                                    <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
+                                    PIESE AUTO IMPORT • VIN
+                                </span>
+                                <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-lime-400/15 text-lime-300">
+                                    Recomandat
+                                </span>
+                            </div>
+                            <h4 class="editorial-serif text-base sm:text-lg font-bold text-white leading-snug group-hover:text-lime-300 transition-colors">
+                                ${escapeHtml(msg.title)}
+                            </h4>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                ${escapeHtml(msg.desc)}
+                            </p>
+                        </div>
+                        <span class="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-lime-400 group-hover:bg-lime-300 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
+                            ${escapeHtml(msg.cta)}
+                        </span>
+                    </div>
+                </a>
+            `;
         }
 
         function renderHotNewsTicker(items) {
@@ -521,48 +605,67 @@
             `;
         }
 
+        function renderNewsCardHtml(item) {
+            const sponRing = item.sponsored ? 'ring-2 ring-amber-400 bg-amber-50/30' : 'bg-white';
+            const badge = item.sponsored
+                ? `<span class="absolute top-2.5 left-2.5 bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded shadow">${escapeHtml(item.badge)}</span>`
+                : (item.hot ? `<span class="absolute top-2.5 left-2.5 bg-[#E11D48] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded shadow">HOT</span>` : '');
+
+            return `
+                <article onclick="window.open('${escapeHtml(item.u)}', '_blank', 'noopener,noreferrer')" class="news-card ${sponRing} rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm cursor-pointer group flex flex-col">
+                    <div class="aspect-video overflow-hidden bg-slate-100 relative">
+                        <img
+                            src="${escapeHtml(item.i)}"
+                            alt="${escapeHtml(item.t)}"
+                            loading="lazy"
+                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"
+                        >
+                        ${badge}
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-2 text-[10px] font-extrabold uppercase">
+                            <span class="text-[#E11D48]">${escapeHtml(item.s)}</span>
+                            <span class="text-slate-400 font-semibold">${escapeHtml(item.c)} • ${timeAgo(item.d)}</span>
+                        </div>
+                        <h3 class="card-title text-sm sm:text-base font-extrabold text-slate-900 leading-snug clamp-2 mb-2 transition-colors">
+                            ${escapeHtml(item.t)}
+                        </h3>
+                        ${item.sum ? `<p class="text-xs text-slate-500 clamp-2 leading-relaxed mt-auto">${escapeHtml(item.sum)}</p>` : ''}
+                    </div>
+                </article>
+            `;
+        }
+
         function renderGrid(data) {
-            const grid = document.getElementById('news-grid');
+            const container = document.getElementById('news-list-container');
             if (!data.length) {
-                grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center">
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center">
                         <p class="text-sm font-semibold text-slate-700 mb-1">Fluxul de știri se actualizează</p>
                         <p class="text-xs text-slate-400">Revino în câteva momente pentru cele mai noi articole.</p>
                     </div>`;
                 return;
             }
 
-            grid.innerHTML = data.map(item => {
-                const sponRing = item.sponsored ? 'ring-2 ring-amber-400 bg-amber-50/30' : 'bg-white';
-                const badge = item.sponsored
-                    ? `<span class="absolute top-2.5 left-2.5 bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded shadow">${escapeHtml(item.badge)}</span>`
-                    : (item.hot ? `<span class="absolute top-2.5 left-2.5 bg-[#E11D48] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded shadow">HOT</span>` : '');
+            let html = '';
+            let chunk = [];
+            let promoIndex = 0;
 
-                return `
-                    <article onclick="window.open('${escapeHtml(item.u)}', '_blank', 'noopener,noreferrer')" class="news-card ${sponRing} rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm cursor-pointer group flex flex-col">
-                        <div class="aspect-video overflow-hidden bg-slate-100 relative">
-                            <img
-                                src="${escapeHtml(item.i)}"
-                                alt="${escapeHtml(item.t)}"
-                                loading="lazy"
-                                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"
-                            >
-                            ${badge}
-                        </div>
-                        <div class="p-4 flex-1 flex flex-col">
-                            <div class="flex items-center justify-between gap-2 mb-2 text-[10px] font-extrabold uppercase">
-                                <span class="text-[#E11D48]">${escapeHtml(item.s)}</span>
-                                <span class="text-slate-400 font-semibold">${escapeHtml(item.c)} • ${timeAgo(item.d)}</span>
-                            </div>
-                            <h3 class="card-title text-sm sm:text-base font-extrabold text-slate-900 leading-snug clamp-2 mb-2 transition-colors">
-                                ${escapeHtml(item.t)}
-                            </h3>
-                            ${item.sum ? `<p class="text-xs text-slate-500 clamp-2 leading-relaxed mt-auto">${escapeHtml(item.sum)}</p>` : ''}
-                        </div>
-                    </article>
-                `;
-            }).join('');
+            for (let i = 0; i < data.length; i++) {
+                chunk.push(renderNewsCardHtml(data[i]));
+
+                if (chunk.length === 5 || i === data.length - 1) {
+                    html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">${chunk.join('')}</div>`;
+                    chunk = [];
+
+                    if ((i + 1) % 5 === 0) {
+                        html += buildInFeedPromo(promoIndex++);
+                    }
+                }
+            }
+
+            container.innerHTML = html;
         }
 
         function filtru(cat, btn) {
