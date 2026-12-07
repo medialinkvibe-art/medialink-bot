@@ -34,7 +34,6 @@ RSS_SOURCES = {
 
     # Auto & Tech
     "Automarket": "https://www.automarket.ro/rss",
-    "Go4IT": "https://www.go4it.ro/rss",
 
     # Cancan & Monden
     "Cancan.ro": "https://www.cancan.ro/feed",
