@@ -7,23 +7,49 @@ import feedparser
 from supabase import create_client
 
 RSS_SOURCES = {
+    # Generaliste, TV & Politica (Marile trusturi)
     "Digi24": "https://www.digi24.ro/rss",
+    "Știrile ProTV": "https://stirileprotv.ro/rss",
+    "Antena 3 CNN": "https://www.antena3.ro/rss",
+    "Observator Antena 1": "https://observatornews.ro/rss",
     "HotNews": "https://hotnews.ro/feed",
     "G4Media": "https://www.g4media.ro/feed",
     "Agerpres": "https://www.agerpres.ro/rss",
+    "Mediafax": "https://www.mediafax.ro/rss",
+    "Adevărul": "https://adevarul.ro/rss",
+    "Libertatea": "https://www.libertatea.ro/feed",
+    "Euronews România": "https://www.euronews.ro/rss",
+    "TVR Info": "https://tvrinfo.ro/feed",
+
+    # Economie & Business
     "Ziarul Financiar": "https://www.zf.ro/rss",
     "Profit.ro": "https://www.profit.ro/rss",
+    "Economica.net": "https://www.economica.net/feed",
+
+    # Sport
     "GSP": "https://www.gsp.ro/rss.xml",
     "Digi Sport": "https://www.digisport.ro/rss",
+
+    # Auto & Tech
     "Automarket": "https://www.automarket.ro/rss",
     "Go4IT": "https://www.go4it.ro/rss",
+
+    # Cancan & Monden
+    "Cancan.ro": "https://www.cancan.ro/feed",
+    "Click!": "https://click.ro/rss",
+    "WOWBiz": "https://www.wowbiz.ro/feed",
+    "Spynews": "https://spynews.ro/rss",
+    "Viva!": "https://www.viva.ro/feed",
 }
+
+CANCAN_SOURCES = {"Cancan.ro", "Click!", "WOWBiz", "Spynews", "Viva!"}
 
 CAT_IMAGES = {
     "Politica": "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?q=80&w=800",
     "Economie": "https://images.unsplash.com/photo-1611974714014-4b52adac300e?q=80&w=800",
     "Sport": "https://images.unsplash.com/photo-1504450758481-7338eba7524a?q=80&w=800",
     "Auto & Tech": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?q=80&w=800",
+    "Cancan & Monden": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=800",
     "Actualitate": "https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800",
 }
 
@@ -40,8 +66,12 @@ def clean_text(raw_html):
     unescaped = html.unescape(no_tags)
     return re.sub(r"\s+", " ", unescaped).strip()
 
-def detect_category(title, summary):
+def detect_category(source_name, title, summary):
+    if source_name in CANCAN_SOURCES:
+        return "Cancan & Monden"
     txt = f"{title} {summary}".lower()
+    if any(w in txt for w in ["vedeta", "vedetă", "divort", "divorț", "showbiz", "monden", "paparazzi", "iubita", "iubitul", "nunta", "nuntă", "cancan"]):
+        return "Cancan & Monden"
     if any(w in txt for w in ["auto", "masina", "mașină", "soferi", "șoferi", "trafic", "ai ", "tech", "telefon", "aplicatie", "aplicație", "electrica", "electrică", "dacia", "bmw", "mercedes"]):
         return "Auto & Tech"
     if any(w in txt for w in ["pib", "curs", "bursa", "bursă", "euro", "leu", "bnr", "inflatie", "inflație", "economie", "taxe", "buget", "companii", "profit"]):
@@ -101,7 +131,7 @@ def run():
         raise RuntimeError("Lipsesc SUPABASE_URL sau SUPABASE_KEY din variabilele de mediu.")
 
     sb = create_client(supabase_url, supabase_key)
-    feedparser.USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MediaLinkBot/3.0"
+    feedparser.USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MediaLinkBot/3.1"
 
     now_utc = datetime.now(timezone.utc)
     cutoff_48h = now_utc - timedelta(hours=48)
@@ -116,7 +146,7 @@ def run():
     for name, url in RSS_SOURCES.items():
         try:
             parsed = feedparser.parse(url)
-            for e in parsed.entries[:20]:
+            for e in parsed.entries[:15]:
                 title = clean_text(getattr(e, "title", ""))
                 link = (getattr(e, "link", "") or "").strip()
                 summary = clean_text(getattr(e, "summary", ""))[:240]
@@ -128,7 +158,7 @@ def run():
                     continue
 
                 seen_links.add(link)
-                cat = detect_category(title, summary)
+                cat = detect_category(name, title, summary)
                 img_url = extract_image(e, cat)
                 hot = is_hot_news(title, summary, pub_utc, now_utc)
 
