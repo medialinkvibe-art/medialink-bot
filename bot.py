@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
+import os
 import re
 import html
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse
-import xml.etree.ElementTree as ET
 import feedparser
+from supabase import create_client
 
 RSS_SOURCES = {
     "Digi24": "https://www.digi24.ro/rss",
@@ -52,30 +52,26 @@ def detect_category(title, summary):
         return "Sport"
     return "Actualitate"
 
-def is_hot_news(title, summary, published_dt, now_dt):
+def is_hot_news(title, summary, published_utc, now_utc):
     txt = f"{title} {summary}".lower()
     has_keyword = any(k in txt for k in HOT_KEYWORDS)
-    is_very_recent = (now_dt - published_dt) <= timedelta(hours=3)
+    is_very_recent = (now_utc - published_utc) <= timedelta(hours=3)
     return has_keyword and is_very_recent
 
 def extract_image(entry, fallback_cat):
-    # 1. media:content
     for m in getattr(entry, "media_content", []) or []:
         url = m.get("url", "")
         if url and url.startswith("http"):
             return url
-    # 2. media:thumbnail
     for t in getattr(entry, "media_thumbnail", []) or []:
         url = t.get("url", "")
         if url and url.startswith("http"):
             return url
-    # 3. enclosures
     for enc in getattr(entry, "enclosures", []) or []:
         url = enc.get("href") or enc.get("url") or ""
         mime = (enc.get("type") or "").lower()
         if url.startswith("http") and ("image" in mime or not mime):
             return url
-    # 4. <img> in summary/content
     blob = getattr(entry, "summary", "") or ""
     for c in getattr(entry, "content", []) or []:
         blob += " " + (c.get("value") or "")
@@ -84,37 +80,38 @@ def extract_image(entry, fallback_cat):
         img_url = html.unescape(match.group(1))
         if not any(bad in img_url.lower() for bad in ["pixel", "tracker", "1x1", "emoji", "gravatar"]):
             return img_url
-    # 5. Fallback pe categorie
     return CAT_IMAGES.get(fallback_cat, CAT_IMAGES["Actualitate"])
 
-def parse_entry_date(entry, now_dt):
+def parse_entry_date_utc(entry, now_utc):
     struct_time = getattr(entry, "published_parsed", None) or getattr(entry, "updated_parsed", None)
     if struct_time:
         try:
-            dt = datetime(*struct_time[:6], tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
-            # Evita date din viitor din cauza fusului orar
-            if dt > now_dt + timedelta(minutes=15):
-                return now_dt
+            dt = datetime(*struct_time[:6], tzinfo=timezone.utc)
+            if dt > now_utc + timedelta(minutes=15):
+                return now_utc
             return dt
         except Exception:
             pass
-    return now_dt
+    return now_utc
 
-def generate_feed():
-    feedparser.USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MediaLinkBot/2.0"
+def run():
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+    supabase_key = os.environ.get("SUPABASE_KEY", "").strip()
+    if not supabase_url or not supabase_key:
+        raise RuntimeError("Lipsesc SUPABASE_URL sau SUPABASE_KEY din variabilele de mediu.")
 
-    rss = ET.Element("rss", version="2.0")
-    rss.set("xmlns:media", "http://search.yahoo.com/mrss/")
-    ch = ET.SubElement(rss, "channel")
-    ET.SubElement(ch, "title").text = "MediaLink.ro - Agregator Stiri Romania"
-    ET.SubElement(ch, "link").text = "https://www.medialink.ro/"
+    sb = create_client(supabase_url, supabase_key)
+    feedparser.USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MediaLinkBot/3.0"
 
-    now_dt = datetime.now()
-    limita_48h = now_dt - timedelta(hours=48)
+    now_utc = datetime.now(timezone.utc)
+    cutoff_48h = now_utc - timedelta(hours=48)
 
-    seen_titles = set()
+    # 1. Sterge stirile mai vechi de 48 de ore din Supabase
+    sb.table("news_items").delete().lt("published_at", cutoff_48h.isoformat()).execute()
+
+    # 2. Colecteaza stirile noi din RSS
+    rows_to_upsert = []
     seen_links = set()
-    items_data = []
 
     for name, url in RSS_SOURCES.items():
         try:
@@ -122,57 +119,39 @@ def generate_feed():
             for e in parsed.entries[:20]:
                 title = clean_text(getattr(e, "title", ""))
                 link = (getattr(e, "link", "") or "").strip()
-                summary = clean_text(getattr(e, "summary", ""))[:220]
-                pub_dt = parse_entry_date(e, now_dt)
+                summary = clean_text(getattr(e, "summary", ""))[:240]
+                pub_utc = parse_entry_date_utc(e, now_utc)
 
-                if not title or not link.startswith("http"):
+                if not title or not link.startswith("http") or link in seen_links:
                     continue
-                if pub_dt < limita_48h:
-                    continue
-
-                norm_title = re.sub(r"\W+", "", title.lower())
-                if norm_title in seen_titles or link in seen_links:
+                if pub_utc < cutoff_48h:
                     continue
 
-                seen_titles.add(norm_title)
                 seen_links.add(link)
-
                 cat = detect_category(title, summary)
                 img_url = extract_image(e, cat)
-                hot = is_hot_news(title, summary, pub_dt, now_dt)
+                hot = is_hot_news(title, summary, pub_utc, now_utc)
 
-                items_data.append({
+                rows_to_upsert.append({
                     "title": title,
                     "link": link,
                     "summary": summary,
-                    "pub_dt": pub_dt,
-                    "source": name,
-                    "category": cat,
-                    "image": img_url,
-                    "hot": hot,
+                    "source_name": name,
+                    "category_name": cat,
+                    "image_url": img_url,
+                    "is_hot": hot,
+                    "published_at": pub_utc.isoformat(),
                 })
         except Exception as err:
-            print(f"⚠️ Eroare la sursa {name}: {err}")
+            print(f"⚠️ Eroare la {name}: {err}")
             continue
 
-    # Sorteaza de la cele mai noi la cele mai vechi
-    items_data.sort(key=lambda x: x["pub_dt"], reverse=True)
+    # 3. Trimite in Supabase in loturi de 50
+    for i in range(0, len(rows_to_upsert), 50):
+        batch = rows_to_upsert[i:i + 50]
+        sb.table("news_items").upsert(batch, on_conflict="link").execute()
 
-    for row in items_data[:150]:
-        item = ET.SubElement(ch, "item")
-        ET.SubElement(item, "title").text = row["title"]
-        ET.SubElement(item, "link").text = row["link"]
-        ET.SubElement(item, "description").text = row["summary"]
-        ET.SubElement(item, "pubDate").text = row["pub_dt"].isoformat()
-        ET.SubElement(item, "source_name").text = row["source"]
-        ET.SubElement(item, "category_name").text = row["category"]
-        ET.SubElement(item, "hot_news").text = "true" if row["hot"] else "false"
-        media_el = ET.SubElement(item, "{http://search.yahoo.com/mrss/}content")
-        media_el.set("url", row["image"])
-
-    ET.ElementTree(rss).write("feed.xml", encoding="utf-8", xml_declaration=True)
-    hot_count = sum(1 for r in items_data[:150] if r["hot"])
-    print(f"✅ Gata! {min(len(items_data), 150)} stiri active (<48h) in feed.xml | Hot News: {hot_count}")
+    print(f"✅ Sincronizat {len(rows_to_upsert)} stiri (<48h) in Supabase.")
 
 if __name__ == "__main__":
-    generate_feed()
+    run()
