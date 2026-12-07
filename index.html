@@ -3,201 +3,290 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediaLink.ro | Intelligence Hub</title>
-
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon32.png">
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <title>MediaLink.ro | Agregator Știri Live 48H</title>
+    <meta name="description" content="Agregator de știri din România actualizat automat la fiecare 20 de minute, cu știri active 48 de ore și alertă Hot News.">
+    <link rel="icon" type="image/png" href="favicon32.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        :root { --ferrari-red: #FF2800; }
-        body { font-family: 'Inter', sans-serif; background: #fff; color: #1a1a1a; margin: 0; }
-        .serif { font-family: 'Playfair Display', serif; }
-        
-        .active-cat { color: var(--ferrari-red) !important; border-bottom: 2px solid var(--ferrari-red); font-weight: 900; }
+        body { font-family: 'Inter', sans-serif; background: #ffffff; color: #1a1a1a; margin: 0; }
+        .serif-italic { font-family: 'Playfair Display', serif; font-style: italic; }
+        .premium-title {
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; min-height: 3rem; line-height: 1.5rem;
+            font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em;
+            transition: color 0.2s ease;
+        }
+        .premium-summary {
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; font-size: 0.85rem; line-height: 1.35rem; color: #6b7280;
+        }
+        article:hover .premium-title { color: #FF2800; }
+        .live-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .active-cat { color: #FF2800 !important; border-bottom: 2px solid #FF2800; font-weight: 900; padding-bottom: 4px; }
 
-        .live-dot {
-            width: 8px; height: 8px; background-color: #22c55e; border-radius: 50%;
-            display: inline-block; position: relative;
-            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-            animation: pulse-green 2s infinite;
-        }
-        @keyframes pulse-green {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        /* Bara Hot News */
+        #news-alert { background: #111111; color: #ffffff; border-bottom: 2px solid #FF2800; padding: 9px 0; font-size: 11px; overflow: hidden; }
+        .ticker-wrap { overflow: hidden; white-space: nowrap; flex: 1; position: relative; }
+        .ticker-track { display: inline-flex; align-items: center; gap: 36px; animation: ticker-scroll 38s linear infinite; }
+        .ticker-wrap:hover .ticker-track { animation-play-state: paused; }
+        @keyframes ticker-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
         }
 
-        #breaking-news-container {
-            background: var(--ferrari-red); display: none; color: white;
-            padding: 12px 20px; position: sticky; top: 0; z-index: 100;
-            cursor: pointer;
-        }
-
-        #gdpr-box {
-            position: fixed; bottom: 20px; left: 20px; right: 20px; 
-            max-width: 400px; background: #1a1a1a; color: white; 
-            padding: 20px; border-radius: 12px; z-index: 200; display: none;
-        }
+        #gdpr-box { position: fixed; bottom: 20px; left: 20px; background: #000; color: #fff; padding: 20px; border-radius: 12px; z-index: 1000; font-size: 12px; max-width: 320px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+        a.contact-link:hover { color: #FF2800; }
     </style>
 </head>
 <body class="antialiased border-t-[8px] border-[#FF2800]">
 
-    <div id="breaking-news-container">
-        <div class="max-w-7xl mx-auto flex items-center gap-4">
-            <span class="bg-white text-[#FF2800] text-[10px] font-black px-2 py-0.5 rounded italic">ALERTA</span>
-            <marquee id="breaking-content" class="font-bold text-sm uppercase"></marquee>
+    <!-- BARA HOT NEWS -->
+    <div id="news-alert">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 flex items-center gap-3">
+            <span class="bg-[#FF2800] text-white px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-white inline-block animate-ping"></span>
+                HOT NEWS
+            </span>
+            <div class="ticker-wrap">
+                <div id="ticker-track" class="ticker-track font-semibold">
+                    <span class="text-gray-300">Se încarcă fluxul live de știri...</span>
+                </div>
+            </div>
         </div>
     </div>
 
-    <header class="py-12 text-center">
-        <div class="serif text-6xl font-black tracking-tighter cursor-pointer" onclick="location.reload()">
-            MediaLink<span class="text-[#FF2800]">.</span>ro
-        </div>
-        <div class="flex items-center justify-center gap-2 mt-3">
+    <!-- HEADER -->
+    <header class="py-12 md:py-14 text-center px-4">
+        <h1 class="serif-italic text-6xl md:text-7xl font-black tracking-tighter cursor-pointer select-none" onclick="location.reload()">
+            MediaLink<span style="color:#FF2800">.</span>ro
+        </h1>
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-4">
             <span class="live-dot"></span>
-            <p class="text-[11px] font-bold uppercase tracking-[0.4em] text-gray-400">Intelligence Hub</p>
+            <p class="text-[10px] font-bold uppercase tracking-[0.35em] text-gray-400 italic">
+                Agregator Știri România • Auto-Curățare 48H
+            </p>
+            <span id="last-update" class="text-[10px] font-semibold text-gray-400"></span>
         </div>
     </header>
 
-    <nav class="sticky top-0 bg-white/95 backdrop-blur border-y border-gray-100 z-50 overflow-x-auto">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-center gap-6 md:gap-10 text-[11px] font-black uppercase tracking-widest text-gray-400">
-            <button onclick="filtru('Toate', this)" class="active-cat">Toate</button>
-            <button onclick="filtru('Actualitate', this)">Actualitate</button>
-            <button onclick="filtru('Politica', this)">Politica</button>
-            <button onclick="filtru('Economie', this)">Economie</button>
-            <button onclick="filtru('Sport', this)">Sport</button>
-            <button onclick="filtru('Monden', this)">Monden</button>
+    <!-- NAVIGARE & CĂUTARE -->
+    <nav class="sticky top-0 bg-white/95 backdrop-blur-md border-y border-gray-100 z-40 py-4">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 flex flex-col lg:flex-row items-center justify-between gap-4">
+            <div id="cat-buttons" class="flex flex-wrap justify-center gap-5 md:gap-8 text-[11px] font-black uppercase tracking-widest text-gray-400">
+                <button onclick="filtru('Toate', this)" class="active-cat cursor-pointer">Toate</button>
+                <button onclick="filtru('Actualitate', this)" class="cursor-pointer hover:text-black">Actualitate</button>
+                <button onclick="filtru('Politica', this)" class="cursor-pointer hover:text-black">Politica</button>
+                <button onclick="filtru('Economie', this)" class="cursor-pointer hover:text-black">Economie</button>
+                <button onclick="filtru('Sport', this)" class="cursor-pointer hover:text-black">Sport</button>
+                <button onclick="filtru('Auto & Tech', this)" class="cursor-pointer hover:text-black">Auto & Tech</button>
+            </div>
+            <div class="w-full lg:w-64">
+                <input
+                    id="search-input"
+                    type="search"
+                    placeholder="Caută știri sau surse..."
+                    oninput="applyFilters()"
+                    class="w-full px-3.5 py-1.5 text-xs border border-gray-200 rounded-full focus:outline-none focus:border-[#FF2800] bg-gray-50"
+                >
+            </div>
         </div>
     </nav>
 
-    <main class="max-w-7xl mx-auto px-6 py-12">
-        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 text-center">
-            <div class="col-span-full py-20 text-gray-300 italic uppercase text-[10px] tracking-widest">Sincronizare date live...</div>
+    <!-- BANNER MONETIZARE SUS (ACTIVABIL LA ADSENSE / SPONSOR) -->
+    <div id="ad-top" class="max-w-7xl mx-auto px-4 md:px-6 pt-6 hidden">
+        <div class="border border-dashed border-gray-200 rounded-xl p-3 text-center bg-gray-50/60 text-[11px] text-gray-400">
+            <!-- Inserează aici codul AdSense / banner sponsorizat și scoate clasa `hidden` -->
+            Spațiu Publicitar Recomandat
         </div>
+    </div>
+
+    <!-- GRID ȘTIRI -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 py-12">
+        <div id="stats-bar" class="mb-6 text-xs text-gray-400 flex items-center justify-between">
+            <span id="news-count">Se încarcă articolele...</span>
+            <span>Click pe articol → deschide sursa originală</span>
+        </div>
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12"></div>
     </main>
 
-    <footer class="bg-gray-50 border-t border-gray-100 py-16 px-6 mt-20">
-        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
-            <div>
-                <div class="serif text-2xl font-black mb-4">MediaLink<span class="text-[#FF2800]">.</span>ro</div>
-                <p class="text-gray-500 text-xs leading-relaxed">Sursa ta premium pentru informații verificate și analize de intelligence, actualizată în timp real.</p>
-            </div>
-            <div>
-                <h4 class="text-[10px] font-black uppercase tracking-widest mb-6 text-gray-400">Contact & Suport</h4>
-                <a href="mailto:contact@medialink.ro" class="text-sm font-bold hover:text-[#FF2800] transition-colors underline decoration-2 decoration-[#FF2800]/20">contact@medialink.ro</a>
-            </div>
-            <div>
-                <h4 class="text-[10px] font-black uppercase tracking-widest mb-6 text-gray-400">Legal</h4>
-                <ul class="text-xs space-y-3 font-semibold">
-                    <li><a href="#" class="hover:text-[#FF2800]">Termeni și Condiții</a></li>
-                    <li><a href="#" class="hover:text-[#FF2800]">Politica de Confidențialitate</a></li>
-                    <li><a href="#" class="hover:text-[#FF2800]">Politica Cookies</a></li>
-                </ul>
-            </div>
+    <!-- FOOTER -->
+    <footer class="bg-gray-50 border-t border-gray-100 py-14 text-center text-[11px] text-gray-400 px-4">
+        <div class="flex justify-center gap-8 mb-5 font-black uppercase tracking-widest">
+            <a href="#gdpr" onclick="openInfoModal('GDPR'); return false;" class="hover:text-black">GDPR</a>
+            <a href="#cookies" onclick="openInfoModal('Cookies'); return false;" class="hover:text-black">Cookies</a>
+            <a href="#termeni" onclick="openInfoModal('Termeni'); return false;" class="hover:text-black">Termeni</a>
         </div>
-        <div class="max-w-7xl mx-auto mt-16 pt-8 border-t border-gray-200 text-[9px] font-bold text-gray-400 uppercase tracking-widest text-center">
-            © 2026 MediaLink.ro | Toate drepturile rezervate
-        </div>
+        <p class="mb-2">Articolele sunt preluate automat din surse publice și eliminate după 48 de ore.</p>
+        <p>Contact: <a href="mailto:contact@medialink.ro" class="contact-link font-bold text-black text-xs transition-colors">contact@medialink.ro</a></p>
     </footer>
 
+    <!-- GDPR -->
     <div id="gdpr-box">
-        <p class="text-xs mb-4 text-gray-400 leading-relaxed">Acest site utilizează module cookie conform normelor GDPR 2026.</p>
-        <div class="flex gap-2">
-            <button onclick="setGDPR('da')" class="flex-1 bg-[#FF2800] py-2 text-[10px] font-bold rounded uppercase">Accept</button>
-            <button onclick="setGDPR('nu')" class="flex-1 bg-gray-800 py-2 text-[10px] font-bold rounded uppercase">Refuz</button>
+        <p class="mb-4">Acceptați utilizarea cookie-urilor pentru o experiență optimă și reclame relevante?</p>
+        <div class="flex gap-3">
+            <button onclick="gdpr(1)" class="w-full bg-[#FF2800] py-2 rounded font-black uppercase text-[10px] cursor-pointer">Accept</button>
+            <button onclick="gdpr(0)" class="w-full bg-gray-700 py-2 rounded font-black uppercase text-[10px] cursor-pointer">Refuz</button>
         </div>
     </div>
 
     <script>
-        const SB_URL = "https://hdzbcljqdkricyunaten.supabase.co";
-        const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkemJjbGpxZGtyaWN5dW5hdGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2MDAxMDcsImV4cCI6MjA4OTE3NjEwN30.nS1eXCy10Q6r8hi9CAP-RUZfo9-YsNNjx5yNA9jvNzM";
-        const sb = supabase.createClient(SB_URL, SB_KEY);
         let rawData = [];
+        let activeCategory = 'Toate';
+        const FORTY_EIGHT_HOURS = 48 * 60 * 60 * 1000;
+        const FALLBACK_IMG = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800';
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function safeUrl(url) {
+            const trimmed = String(url || '').trim();
+            return /^https?:\/\//i.test(trimmed) ? trimmed : '#';
+        }
+
+        function timeAgo(timestamp) {
+            const diffMin = Math.max(1, Math.floor((Date.now() - timestamp) / 60000));
+            if (diffMin < 60) return `acum ${diffMin} min`;
+            const diffHours = Math.floor(diffMin / 60);
+            if (diffHours < 24) return `acum ${diffHours}h`;
+            return `acum ${Math.floor(diffHours / 24)}z`;
+        }
 
         async function init() {
-            // Preluăm știrile ordonate descrescător după data creării (cele mai noi primele)
-            const { data, error } = await sb.from('stiri')
-                .select('*')
-                .order('created_at', { ascending: false })
-                .limit(60);
+            try {
+                const resp = await fetch('feed.xml?v=' + Date.now());
+                const xmlText = await resp.text();
+                const xml = new DOMParser().parseFromString(xmlText, "text/xml");
+                const now = Date.now();
 
-            if (error) {
-                console.error("Eroare Supabase:", error);
-                return;
-            }
+                rawData = Array.from(xml.querySelectorAll("item")).map(el => {
+                    const pubRaw = el.querySelector("pubDate")?.textContent || "";
+                    const parsedDate = new Date(pubRaw).getTime();
+                    const validDate = Number.isNaN(parsedDate) ? now : parsedDate;
+                    const mediaEl = el.getElementsByTagNameNS("http://search.yahoo.com/mrss/", "content")[0];
 
-            if (data) {
-                rawData = data;
-                
-                // Căutăm cea mai recentă alertă activă
-                const alert = data.find(s => s.is_breaking === true); 
-                if(alert) {
-                    const alertBox = document.getElementById('breaking-news-container');
-                    alertBox.style.display = 'block';
-                    document.getElementById('breaking-content').innerText = alert.titlu;
-                    alertBox.onclick = () => window.open(alert.url_sursa, '_blank');
-                }
-                
-                // Randăm lista cronologic (fără amestecare)
-                renderStiri(data);
+                    return {
+                        t: (el.querySelector("title")?.textContent || "").trim(),
+                        u: safeUrl(el.querySelector("link")?.textContent || "#"),
+                        sum: (el.querySelector("description")?.textContent || "").trim(),
+                        d: validDate,
+                        s: (el.querySelector("source_name")?.textContent || "SURSĂ").trim(),
+                        c: (el.querySelector("category_name")?.textContent || "Actualitate").trim(),
+                        hot: (el.querySelector("hot_news")?.textContent || "false").toLowerCase() === "true",
+                        i: safeUrl(mediaEl?.getAttribute("url") || FALLBACK_IMG)
+                    };
+                }).filter(item => item.t && (now - item.d) < FORTY_EIGHT_HOURS);
+
+                rawData.sort((a, b) => b.d - a.d);
+
+                renderHotNewsTicker(rawData);
+                applyFilters();
+
+                const nowStr = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('last-update').textContent = `• Sincronizat ${nowStr}`;
+            } catch (e) {
+                console.error("Eroare la încărcarea feed.xml:", e);
+                document.getElementById('news-count').textContent = "Nu s-au putut încărca știrile.";
             }
         }
 
-        function renderStiri(lista) {
-            const container = document.getElementById('news-grid');
-            if (lista.length === 0) {
-                container.innerHTML = `<div class="col-span-full py-20 text-gray-400 uppercase text-[10px] tracking-widest">Nicio știre găsită în această categorie.</div>`;
+        function renderHotNewsTicker(items) {
+            const track = document.getElementById('ticker-track');
+            const hotItems = items.filter(x => x.hot).slice(0, 8);
+            const list = hotItems.length > 0 ? hotItems : items.slice(0, 6);
+
+            if (!list.length) {
+                track.innerHTML = '<span>Nicio știre activă în ultimele 48 de ore.</span>';
                 return;
             }
 
-            container.innerHTML = lista.map(s => `
-                <article class="cursor-pointer group text-left" onclick="window.open('${s.url_sursa}', '_blank')">
-                    <div class="aspect-video overflow-hidden rounded-lg bg-gray-100 mb-4 shadow-sm border border-gray-100">
-                        <img src="${s.imagine_url || 'https://via.placeholder.com/800x450?text=MediaLink'}" 
-                             alt="stire" 
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                             onerror="this.src='https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800'">
+            const buildChunk = () => list.map(item => `
+                <a href="${escapeHtml(item.u)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 hover:text-[#FF2800] transition-colors">
+                    <span class="text-[10px] uppercase font-black text-[#FF2800]">[${escapeHtml(item.s)}]</span>
+                    <span>${escapeHtml(item.t)}</span>
+                    <span class="text-gray-500 text-[10px]">(${timeAgo(item.d)})</span>
+                </a>
+            `).join('');
+
+            // Dublam conținutul pentru scroll continuu fără goluri
+            track.innerHTML = buildChunk() + buildChunk();
+        }
+
+        function applyFilters() {
+            const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const filtered = rawData.filter(item => {
+                const matchCat = activeCategory === 'Toate' || item.c === activeCategory;
+                const matchSearch = !q ||
+                    item.t.toLowerCase().includes(q) ||
+                    item.s.toLowerCase().includes(q) ||
+                    item.sum.toLowerCase().includes(q);
+                return matchCat && matchSearch;
+            });
+
+            document.getElementById('news-count').textContent =
+                `${filtered.length} ${filtered.length === 1 ? 'articol activ' : 'articole active'} (< 48h)`;
+
+            renderGrid(filtered);
+        }
+
+        function renderGrid(data) {
+            const grid = document.getElementById('news-grid');
+            if (!data.length) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 text-sm">Nu există știri pentru filtrul selectat.</div>`;
+                return;
+            }
+
+            grid.innerHTML = data.map(item => `
+                <article class="cursor-pointer group flex flex-col" onclick="window.open('${escapeHtml(item.u)}', '_blank', 'noopener,noreferrer')">
+                    <div class="aspect-video overflow-hidden rounded-xl bg-gray-100 mb-4 shadow-sm relative">
+                        <img
+                            src="${escapeHtml(item.i)}"
+                            alt="${escapeHtml(item.t)}"
+                            loading="lazy"
+                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"
+                        >
+                        ${item.hot ? `<span class="absolute top-2.5 left-2.5 bg-[#FF2800] text-white text-[9px] font-black uppercase px-2 py-0.5 rounded shadow">HOT</span>` : ''}
                     </div>
-                    <div class="flex items-center gap-2 mb-2 text-[9px] font-black uppercase tracking-widest text-gray-400">
-                        <span class="text-[#FF2800]">${s.sursa_nume || 'INFO'}</span>
-                        <span>•</span>
-                        <span>${new Date(s.created_at).toLocaleString('ro-RO', {hour: '2-digit', minute:'2-digit'})}</span>
+                    <div class="flex items-center justify-between gap-2 mb-2 text-[10px] font-black uppercase">
+                        <span class="text-[#FF2800] underline underline-offset-4 decoration-2">${escapeHtml(item.s)}</span>
+                        <span class="text-gray-400 font-semibold">${escapeHtml(item.c)} • ${timeAgo(item.d)}</span>
                     </div>
-                    <h3 class="text-base font-bold leading-tight group-hover:text-[#FF2800] transition-colors line-clamp-2">
-                        ${s.titlu}
-                    </h3>
-                    ${s.rezumat && s.rezumat !== 'NULL' ? `<p class="text-xs text-gray-500 mt-2 line-clamp-2">${s.rezumat}</p>` : ''}
+                    <h3 class="premium-title mb-2">${escapeHtml(item.t)}</h3>
+                    ${item.sum ? `<p class="premium-summary">${escapeHtml(item.sum)}</p>` : ''}
                 </article>
             `).join('');
         }
 
-        const curata = (t) => t ? t.toString().toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
-
         function filtru(cat, btn) {
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-cat'));
+            activeCategory = cat;
+            document.querySelectorAll('#cat-buttons button').forEach(b => b.classList.remove('active-cat'));
             btn.classList.add('active-cat');
-            
-            if (cat === 'Toate') {
-                renderStiri(rawData);
-            } else {
-                const filtrat = rawData.filter(s => curata(s.categorie) === curata(cat));
-                renderStiri(filtrat);
-            }
+            applyFilters();
         }
 
-        function setGDPR(val) {
-            localStorage.setItem('gdpr_2026', val);
+        function openInfoModal(section) {
+            const msgs = {
+                GDPR: 'MediaLink.ro nu stochează date personale sensibile și funcționează ca agregator de știri cu redirecționare către sursele originale.',
+                Cookies: 'Folosim stocare locală minimală (ex. preferința privind cookie-urile) și, opțional, cookie-uri de analiză/reclamă după accept.',
+                Termeni: 'Articolele și imaginile aparțin publicațiilor sursă. Click-ul pe o știre deschide articolul complet pe site-ul sursei.'
+            };
+            alert(msgs[section] || 'MediaLink.ro');
+        }
+
+        function gdpr(val) {
+            localStorage.setItem('gdpr_choice', val);
             document.getElementById('gdpr-box').style.display = 'none';
         }
 
         window.onload = () => {
             init();
-            if(!localStorage.getItem('gdpr_2026')) {
-                setTimeout(() => document.getElementById('gdpr-box').style.display = 'block', 1000);
+            if (!localStorage.getItem('gdpr_choice')) {
+                document.getElementById('gdpr-box').style.display = 'block';
             }
         };
     </script>
