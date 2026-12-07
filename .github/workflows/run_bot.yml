@@ -3,13 +3,15 @@ name: Update News
 on:
   schedule:
     - cron: '*/15 * * * *'
-  workflow_dispatch: 
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Adăugăm o limită de 5 minute pentru tot job-ul
-    timeout-minutes: 5 
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -21,12 +23,24 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install feedparser supabase beautifulsoup4 requests
+          python -m pip install --upgrade pip
+          pip install feedparser beautifulsoup4 requests supabase
 
       - name: Run Bot
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        # Dacă python bot.py nu termină în 3 minute, GitHub îl va opri
         run: |
           python bot.py
+
+      - name: Commit and push updated feed.xml
+        run: |
+          git config user.name "MediaLink Bot"
+          git config user.email "bot@medialink.ro"
+          git add feed.xml
+          if git diff --staged --quiet; then
+            echo "Nicio modificare la feed.xml."
+          else
+            git commit -m "chore: update news feed (<48h)"
+            git push
+          fi
