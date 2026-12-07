@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MediaLink.ro | Agregator profesional de știri</title>
-    <meta name="description" content="MediaLink.ro — Agregator profesional de știri din România. Actualitate, politică, economie, sport și auto-tech în timp real.">
+    <meta name="description" content="MediaLink.ro — Agregator profesional de știri din România. Actualitate, politică, economie, sport, auto-tech și cancan în timp real.">
     <link rel="icon" type="image/png" href="favicon32.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,700;0,6..72,800;1,6..72,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -181,6 +181,7 @@
                 <button onclick="filtru('Economie', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Economie & Business</button>
                 <button onclick="filtru('Sport', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Sport</button>
                 <button onclick="filtru('Auto & Tech', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Auto & Tech</button>
+                <button onclick="filtru('Cancan & Monden', this)" class="cat-pill px-3 sm:px-3.5 py-1.5 rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancan & Monden</button>
             </div>
         </div>
     </header>
@@ -338,7 +339,7 @@
                 const cutoffIso = new Date(now - FORTY_EIGHT_HOURS).toISOString();
 
                 const [newsRows, sponRows] = await Promise.all([
-                    fetchFromSupabase("news_items", `published_at=gte.${encodeURIComponent(cutoffIso)}&order=published_at.desc&limit=150`),
+                    fetchFromSupabase("news_items", `published_at=gte.${encodeURIComponent(cutoffIso)}&order=published_at.desc&limit=200`),
                     fetchFromSupabase("sponsored_posts", `is_active=eq.true&order=created_at.desc&limit=10`).catch(() => [])
                 ]);
 
